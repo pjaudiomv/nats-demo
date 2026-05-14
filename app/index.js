@@ -1,4 +1,5 @@
-import { connect } from "@nats-io/transport-node";
+import { readFileSync } from "node:fs";
+import { connect, credsAuthenticator } from "@nats-io/transport-node";
 
 const NATS_URL = process.env.NATS_URL || "nats://localhost:4222";
 const ROLE = process.env.ROLE || "subscriber";
@@ -7,10 +8,30 @@ const GREET_SUBJECT = "demo.greet";
 
 const log = (...args) => console.log(`[${ROLE}]`, ...args);
 
+function buildConnectOptions() {
+  const opts = { servers: NATS_URL, name: ROLE };
+  if (process.env.NATS_CREDS_FILE) {
+    const creds = readFileSync(process.env.NATS_CREDS_FILE);
+    opts.authenticator = credsAuthenticator(creds);
+    log(`auth: creds file ${process.env.NATS_CREDS_FILE}`);
+  } else if (process.env.NATS_TOKEN) {
+    opts.token = process.env.NATS_TOKEN;
+    log("auth: token");
+  } else if (process.env.NATS_USER && process.env.NATS_PASSWORD) {
+    opts.user = process.env.NATS_USER;
+    opts.pass = process.env.NATS_PASSWORD;
+    log(`auth: user "${process.env.NATS_USER}"`);
+  } else {
+    log("auth: none");
+  }
+  return opts;
+}
+
 async function connectWithRetry() {
+  const opts = buildConnectOptions();
   for (let attempt = 1; ; attempt++) {
     try {
-      const nc = await connect({ servers: NATS_URL, name: ROLE });
+      const nc = await connect(opts);
       log(`connected to ${nc.getServer()}`);
       return nc;
     } catch (err) {

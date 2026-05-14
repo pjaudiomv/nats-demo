@@ -57,8 +57,17 @@ docker compose down
 ├── Dockerfile          # NATS server (alpine base)
 ├── nats.conf           # server config
 ├── docker-compose.yml  # 5 services
-└── app/
-    ├── Dockerfile      # Node 20 alpine
-    ├── package.json
-    └── index.js        # all 4 roles, selected via ROLE env var
+├── app/
+│   ├── Dockerfile      # Node 20 alpine
+│   ├── package.json
+│   └── index.js        # all 4 roles, selected via ROLE env var
+└── k8s/                # Helm examples on k3d / kind
+    ├── 01-token-auth/
+    ├── 02-user-pass-auth/
+    └── 03-account-server/
 ```
+
+## Kubernetes examples
+
+Three Helm-based examples that deploy NATS on a local k3d or kind cluster with
+progressively stronger authentication. See [`k8s/README.md`](./k8s/README.md).

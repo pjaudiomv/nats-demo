@@ -1,0 +1,32 @@
+# Helm values for `nats/nats` chart 2.14.0 -- token authentication mode.
+#
+# The token is inlined here (this is a demo). The same value is used in
+# secret.yaml so the app Deployments can read it as NATS_TOKEN.
+#
+# In production you'd keep the token out of values.yaml. Common patterns:
+#   - `helm install ... --set-string config.merge.authorization.token=$(cat token)`
+#   - Mount a Secret containing an `auth.conf` snippet and `include` it
+#     from `config.merge`.
+
+config:
+  cluster:
+    enabled: false
+  jetstream:
+    enabled: false
+  merge:
+    authorization:
+      token: s3cret-demo-token
+
+service:
+  merge:
+    spec:
+      type: NodePort
+      ports:
+        - name: nats
+          port: 4222
+          targetPort: nats
+          nodePort: 30422
+        - name: monitor
+          port: 8222
+          targetPort: monitor
+          nodePort: 30822

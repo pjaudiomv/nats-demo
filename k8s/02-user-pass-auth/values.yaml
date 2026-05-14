@@ -1,0 +1,67 @@
+# Helm values for `nats/nats` chart 2.14.0 -- multi-user / password mode.
+#
+# Each role has its own user with subject-scoped permissions:
+#   - publisher: publish-only on demo.events
+#   - subscriber: subscribe-only on demo.events
+#   - responder: subscribe demo.greet, publish replies on _INBOX.>
+#   - requester: publish demo.greet, subscribe replies on _INBOX.>
+#   - admin: full access (operator/CLI use)
+#
+# Passwords are inlined here (demo). The same values appear in secret.yaml so
+# the app Deployments can read them. nats-server's `$VAR` substitution would
+# also work for unquoted tokens, but the chart's YAML serializer always quotes
+# the `$`, which prevents substitution. For production, use `--set-string` or
+# a Secret-mounted `include` file.
+
+config:
+  cluster:
+    enabled: false
+  jetstream:
+    enabled: false
+  merge:
+    authorization:
+      users:
+        - user: admin
+          password: admin-demo-pw
+        - user: publisher
+          password: pub-demo-pw
+          permissions:
+            publish:
+              allow: ["demo.events"]
+            subscribe:
+              deny: [">"]
+        - user: subscriber
+          password: sub-demo-pw
+          permissions:
+            subscribe:
+              allow: ["demo.events"]
+            publish:
+              deny: [">"]
+        - user: responder
+          password: resp-demo-pw
+          permissions:
+            subscribe:
+              allow: ["demo.greet"]
+            publish:
+              allow: ["_INBOX.>"]
+        - user: requester
+          password: req-demo-pw
+          permissions:
+            publish:
+              allow: ["demo.greet"]
+            subscribe:
+              allow: ["_INBOX.>"]
+
+service:
+  merge:
+    spec:
+      type: NodePort
+      ports:
+        - name: nats
+          port: 4222
+          targetPort: nats
+          nodePort: 30422
+        - name: monitor
+          port: 8222
+          targetPort: monitor
+          nodePort: 30822

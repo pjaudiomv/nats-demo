@@ -22,3 +22,6 @@ Thumbs.db
 logs/
 pids/
 *.pid
+
+# Generated NATS identities (nsc operator/account/user JWTs and creds)
+k8s/03-account-server/_out/

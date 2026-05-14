@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: requester
+  labels:
+    app: requester
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: requester
+  template:
+    metadata:
+      labels:
+        app: requester
+    spec:
+      containers:
+        - name: app
+          image: nats-demo-app:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ROLE
+              value: requester
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: NATS_CREDS_FILE
+              value: /creds/user.creds
+          volumeMounts:
+            - name: creds
+              mountPath: /creds
+              readOnly: true
+      volumes:
+        - name: creds
+          secret:
+            secretName: nats-user-requester
+            items:
+              - key: user.creds
+                path: user.creds

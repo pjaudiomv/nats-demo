@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: responder
+  labels:
+    app: responder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: responder
+  template:
+    metadata:
+      labels:
+        app: responder
+    spec:
+      containers:
+        - name: app
+          image: nats-demo-app:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ROLE
+              value: responder
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: NATS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: nats-token
+                  key: token
