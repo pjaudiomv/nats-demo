@@ -1,14 +1,14 @@
-# Helm values for `nats/nats` chart 2.14.0 -- built-in nats-resolver, full mode.
+# Helm values for `nats/nats` chart 2.14.0 -- built-in nats-resolver, full mode,
+# clustered with 3 replicas.
 #
-# Operator JWT is mounted from a Secret. The SYS account JWT is preloaded so
-# the resolver can authenticate the platform itself on first boot. Tenant
-# account JWTs are pushed at runtime by `tenants/onboard.sh` via the system
-# account (`$SYS.REQ.CLAIMS.UPDATE`), and persisted by the resolver into
-# /data/jwt on the pod's filesystem (today an emptyDir; production would use
-# a PVC).
+# Operator JWT is mounted from a Secret. The SYS account JWT is preloaded on
+# every replica via Helm values. Tenant account JWTs are pushed at runtime
+# (via $SYS.REQ.CLAIMS.UPDATE) to whichever replica natsync connects to;
+# the cluster propagates them. Each replica persists its known accounts to
+# its own PVC under /data/jwt so a restarted pod boots warm.
 #
 # The chart's `merge:` does a deep merge that REPLACES arrays (volumes,
-# volumeMounts), so we use `patch:` (JSON Patch) here to append our entries
+# volumeMounts). We use `patch:` (JSON Patch) to append our entries
 # alongside the chart's defaults (config + pid).
 #
 # Values injected at `helm install` time (see deploy.sh --set-string args):
@@ -17,7 +17,8 @@
 
 config:
   cluster:
-    enabled: false
+    enabled: true
+    replicas: 3
   jetstream:
     enabled: false
   merge:
@@ -45,6 +46,9 @@ container:
         name: resolver-data
         mountPath: /data
 
+# Mount the operator JWT Secret on every pod. The `resolver-data` volume comes
+# from a per-replica PVC (volumeClaimTemplates in the StatefulSet patch below);
+# the StatefulSet controller wires it up automatically by name.
 podTemplate:
   patch:
     - op: add
@@ -56,11 +60,21 @@ podTemplate:
           items:
             - key: operator.jwt
               path: operator.jwt
+
+# One PVC per replica for the resolver's account-JWT cache. 1Gi is plenty —
+# tenant JWTs are tiny (~1 KiB each).
+statefulSet:
+  patch:
     - op: add
-      path: /spec/volumes/-
+      path: /spec/volumeClaimTemplates
       value:
-        name: resolver-data
-        emptyDir: {}
+        - metadata:
+            name: resolver-data
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 1Gi
 
 service:
   merge:

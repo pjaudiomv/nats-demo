@@ -14,6 +14,10 @@ resolver does the same job inside nats-server.
   see each other's messages — accounts are independent subject namespaces.
 - **Per-tenant limits.** `natsync` enforces connection / subscription /
   payload / data caps on each account so one team can't starve the cluster.
+- **HA out of the box.** 3-replica nats-server cluster (StatefulSet with one
+  PVC per replica for the resolver). A single pod can die without dropping
+  any client connections that were on another replica; publishers and
+  subscribers reconnect transparently.
 - **Declarative onboarding.** Tenants defined in YAML, applied
   Terraform-style: `plan` → `apply`, with prune.
 - **Imperative escape hatch.** `natsync onboard` and `natsync issue-user`
@@ -169,19 +173,20 @@ run their own nsc store seeded only with their account's signing key.
 
 ## Where to take this next
 
-This is the demo-grade version. Things you'd add for a real platform offering:
+This baseline gives you a 3-replica clustered NATS with per-replica PVCs and
+tenant lifecycle via natsync. Things you'd still want for a production
+platform offering:
 
-- **PVC for the resolver dir** so pushed JWTs survive pod restart (today it's
-  an `emptyDir`; the `nats-values.yaml` already mounts `/data` — swap the
-  volume to a `persistentVolumeClaim`).
 - **JetStream**, enabled with per-account storage/streams/consumers limits
-  via `nsc edit account --js-disk-storage ... --js-streams ...`.
+  via `nsc edit account --js-disk-storage ... --js-streams ...`. (Deferred —
+  v1 is core NATS for live observation streams.)
+- **Pod anti-affinity / topology spread** so the 3 replicas land on
+  different nodes (the k3d demo cluster only has 2 nodes; the chart's
+  `podTemplate.topologySpreadConstraints` is the knob).
 - **Account signing-key delegation** (give teams their own nsc store seeded
   with just their account's signing key).
 - **Onboarding gates** in front of `natsync apply` (RBAC, ticket integration,
   delivery of creds, etc.).
-- **A clustered, replicated nats deployment** (`config.cluster.enabled: true`,
-  replicas ≥ 3).
 - **Monitoring on `$SYS.>` events** — connect/disconnect, account usage,
   slow consumers.
 
