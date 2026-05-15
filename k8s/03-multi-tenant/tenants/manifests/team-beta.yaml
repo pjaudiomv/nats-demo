@@ -1,0 +1,12 @@
+apiVersion: nats-platform/v1
+kind: Tenant
+metadata:
+  name: team-beta
+  namespace: team-beta-prod
+spec:
+  limits:
+    connections: 40
+    subscriptions: 500
+    payloadBytes: 262144        # 256 KiB
+    dataBytes: 10485760         # 10 MiB
+  # No `users:` means just the default 'app' user.

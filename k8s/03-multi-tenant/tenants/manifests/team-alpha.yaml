@@ -1,0 +1,25 @@
+apiVersion: nats-platform/v1
+kind: Tenant
+metadata:
+  name: team-alpha
+  namespace: team-alpha-prod
+spec:
+  limits:
+    connections: 200
+    subscriptions: 2000
+    payloadBytes: 1048576       # 1 MiB
+    dataBytes: 104857600        # 100 MiB
+  users:
+    - name: app                 # no permission restrictions -- full access within the account
+    - name: orders-svc
+      permissions:
+        publish:
+          allow: ["orders.>"]
+        subscribe:
+          allow: ["_INBOX.>", "orders.replies.>"]
+    - name: payments-svc
+      permissions:
+        publish:
+          allow: ["payments.>"]
+        subscribe:
+          allow: ["_INBOX.>"]

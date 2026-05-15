@@ -64,7 +64,7 @@ docker compose down
 └── k8s/                # Helm examples on k3d / kind
     ├── 01-token-auth/
     ├── 02-user-pass-auth/
-    └── 03-account-server/
+    └── 03-multi-tenant/
 ```
 
 ## Kubernetes examples

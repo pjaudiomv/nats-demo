@@ -1,0 +1,77 @@
+# Helm values for `nats/nats` chart 2.14.0 -- built-in nats-resolver, full mode.
+#
+# Operator JWT is mounted from a Secret. The SYS account JWT is preloaded so
+# the resolver can authenticate the platform itself on first boot. Tenant
+# account JWTs are pushed at runtime by `tenants/onboard.sh` via the system
+# account (`$SYS.REQ.CLAIMS.UPDATE`), and persisted by the resolver into
+# /data/jwt on the pod's filesystem (today an emptyDir; production would use
+# a PVC).
+#
+# The chart's `merge:` does a deep merge that REPLACES arrays (volumes,
+# volumeMounts), so we use `patch:` (JSON Patch) here to append our entries
+# alongside the chart's defaults (config + pid).
+#
+# Values injected at `helm install` time (see deploy.sh --set-string args):
+#   - config.merge.system_account              SYS public key
+#   - config.merge.resolver_preload.<SYS_PUB>  SYS account JWT contents
+
+config:
+  cluster:
+    enabled: false
+  jetstream:
+    enabled: false
+  merge:
+    operator: /etc/nats-jwts/operator.jwt
+    # system_account: <set via --set-string at deploy time>
+    resolver:
+      type: full
+      dir: /data/jwt
+      allow_delete: true
+      interval: 2m
+      timeout: 5s
+    # resolver_preload: <set via --set-string at deploy time>
+
+container:
+  patch:
+    - op: add
+      path: /volumeMounts/-
+      value:
+        name: nats-jwts
+        mountPath: /etc/nats-jwts
+        readOnly: true
+    - op: add
+      path: /volumeMounts/-
+      value:
+        name: resolver-data
+        mountPath: /data
+
+podTemplate:
+  patch:
+    - op: add
+      path: /spec/volumes/-
+      value:
+        name: nats-jwts
+        secret:
+          secretName: nats-platform-jwts
+          items:
+            - key: operator.jwt
+              path: operator.jwt
+    - op: add
+      path: /spec/volumes/-
+      value:
+        name: resolver-data
+        emptyDir: {}
+
+service:
+  merge:
+    spec:
+      type: NodePort
+      ports:
+        - name: nats
+          port: 4222
+          targetPort: nats
+          nodePort: 30422
+        - name: monitor
+          port: 8222
+          targetPort: monitor
+          nodePort: 30822

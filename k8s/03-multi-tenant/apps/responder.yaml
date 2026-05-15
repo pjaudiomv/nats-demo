@@ -1,18 +1,20 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: publisher
+  name: responder
   labels:
-    app: publisher
+    app: responder
+    tenant: team-alpha
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: publisher
+      app: responder
   template:
     metadata:
       labels:
-        app: publisher
+        app: responder
+        tenant: team-alpha
     spec:
       containers:
         - name: app
@@ -20,7 +22,7 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: ROLE
-              value: publisher
+              value: responder
             - name: NATS_URL
               value: nats://nats:4222
             - name: NATS_CREDS_FILE
@@ -32,7 +34,7 @@ spec:
       volumes:
         - name: creds
           secret:
-            secretName: nats-user-publisher
+            secretName: nats-user-team-alpha-app
             items:
               - key: user.creds
                 path: user.creds

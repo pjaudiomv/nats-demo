@@ -1,0 +1,58 @@
+# Example: what a team's own Deployment looks like when the platform has
+# already pushed their creds Secret into the team's namespace.
+#
+# Assumptions:
+#   - Platform ran: ./tenants/onboard.sh team-alpha -n team-alpha-prod
+#     → Secret `nats-tenant-team-alpha` lives in namespace `team-alpha-prod`.
+#   - The team owns namespace `team-alpha-prod` and deploys into it.
+#   - NATS is reachable at `nats.nats-platform.svc.cluster.local:4222`
+#     (cross-namespace Service DNS).
+#
+# The team never sees the raw .creds file -- they just reference the Secret.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-alpha-prod
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-svc
+  namespace: team-alpha-prod
+  labels:
+    app: orders-svc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-svc
+  template:
+    metadata:
+      labels:
+        app: orders-svc
+    spec:
+      containers:
+        - name: app
+          image: nats-demo-app:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ROLE
+              value: publisher
+            # Cross-namespace Service DNS to reach the platform's NATS.
+            - name: NATS_URL
+              value: nats://nats.nats-platform.svc.cluster.local:4222
+            - name: NATS_CREDS_FILE
+              value: /creds/user.creds
+          volumeMounts:
+            - name: nats-creds
+              mountPath: /creds
+              readOnly: true
+      volumes:
+        - name: nats-creds
+          secret:
+            # The Secret onboard.sh / issue-user.sh wrote into this namespace.
+            secretName: nats-tenant-team-alpha
+            items:
+              - key: user.creds
+                path: user.creds

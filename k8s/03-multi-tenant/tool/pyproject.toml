@@ -1,0 +1,24 @@
+[project]
+name = "natsync"
+version = "0.1.0"
+description = "Reconciles NATS multi-tenant accounts + users from YAML manifests, Terraform-style."
+authors = [
+    {name = "Patrick", email = "patrick@radiusmethod.com"}
+]
+readme = "README.md"
+requires-python = ">=3.13,<4.0"
+dependencies = [
+    "pyyaml (>=6.0.2,<7.0.0)",
+    "pydantic (>=2.11.3,<3.0.0)"
+]
+
+[project.scripts]
+natsync = "natsync.cli:cli"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.5"
+pyfakefs = "^5.8.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

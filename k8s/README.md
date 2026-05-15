@@ -8,7 +8,7 @@ publisher/subscriber/responder/requester app from `../app/`.
 | --- | --- | --- | --- |
 | 01 | [token-auth](./01-token-auth) | Shared bearer token | `nats/nats` |
 | 02 | [user-pass-auth](./02-user-pass-auth) | User/password with subject permissions | `nats/nats` |
-| 03 | [account-server](./03-account-server) | Operator → accounts → users (JWT) | `nats/nats` + `nats/nats-account-server` |
+| 03 | [multi-tenant](./03-multi-tenant) | Operator → accounts → users (JWT), built-in resolver, `onboard.sh` per team | `nats/nats` |
 
 ## Prerequisites
 
@@ -41,12 +41,11 @@ README work regardless of which one you picked:
 | --- | --- | --- |
 | `4222` | `30422` | NATS client connections |
 | `8222` | `30822` | NATS monitoring endpoints (`/healthz`, `/varz`) |
-| `9090` | `30909` | `nats-account-server` HTTP (example 03 only) |
 
 ## Running one example at a time
 
-The three examples all claim the same NodePorts (30422/30822, plus 30909 for
-03). Run one at a time — uninstall before switching:
+The three examples all claim the same NodePorts (30422/30822). Run one at a
+time — uninstall before switching:
 
 ```sh
 helm uninstall -n <namespace> nats [nats-account-server]
@@ -62,7 +61,6 @@ k8s/clusters/teardown.sh        # deletes the nats-demo cluster on whichever fla
 ## Pinned versions
 
 - `nats/nats` chart: `2.14.0` (override with `CHART_VERSION=...`)
-- `nats/nats-account-server` chart: `0.8.4` (override with `AS_CHART_VERSION=...`)
 - Demo app image tag: `nats-demo-app:latest`
 
 ## How the demo app picks an auth mode
